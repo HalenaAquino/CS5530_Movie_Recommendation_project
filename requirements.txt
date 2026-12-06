@@ -1,9 +1,15 @@
-# Backend / API
+# API and modelling
 fastapi>=0.110
-uvicorn>=0.29
+uvicorn[standard]>=0.29
 pydantic>=2.0
-# Data + modelling
+
+# Data and scientific computing
 numpy>=1.26
 pandas>=2.1
 scipy>=1.11
 scikit-learn>=1.4
+
+# Analysis and testing
+pytest>=8.0
+jupyter>=1.0
+matplotlib>=3.8
