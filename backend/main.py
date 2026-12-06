@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
+from recsys.explain import build_tag_index, shared_tags, top_tags
 from recsys.models import MODELS, POSITIVE
 
 SEED = 42
@@ -30,22 +31,30 @@ TITLE = dict(zip(movies.movieId, movies.title))
 GENRES = dict(zip(movies.movieId, movies.genres))
 N_CATALOG = movies.movieId.nunique()
 
-MOVIE_TAGS = (
-    tags.groupby("movieId")["tag"]
-    .agg(lambda s: s.value_counts().head(3).index.tolist())
-    .to_dict()
-)
+# {movieId: {tag: number of users who applied it}}, without tags that describe
+# the tagger's own list (such as "in netflix queue")
+TAG_INDEX = build_tag_index(tags)
 
 
-def decorate(recs: list):
-    """Attach title / genres / tags to raw recommendations."""
+def decorate(recs: list, liked: list):
+    """Attach title, genres and tags to raw recommendations.
+
+    tags:        the movie's most common tags
+    shared_tags: tags the movie shares with the liked movies, and which liked
+                 movies have them. Tags are not used by the models, so these
+                 explain the match but did not change the score.
+    """
     for r in recs:
         m = r["movieId"]
         r["title"] = TITLE.get(m)
         r["genres"] = GENRES.get(m)
-        r["tags"] = MOVIE_TAGS.get(m, [])
+        r["tags"] = top_tags(m, TAG_INDEX)
         for why in r["reasons"]:
             why["title"] = TITLE.get(why["movieId"])
+        r["shared_tags"] = shared_tags(
+            m, liked, TAG_INDEX, TITLE,
+            prefer=[why["movieId"] for why in r["reasons"]],
+        )
     return recs
 
 
@@ -140,10 +149,10 @@ def recommend(req: RecommendRequest):
         profile = {r.movieId: r.rating for r in req.ratings}
         recs = model.recommend(profile, req.k)
 
-    n_liked = sum(1 for r in profile.values() if r >= POSITIVE)
+    liked = [int(m) for m, r in profile.items() if r >= POSITIVE]
     return {
         "model": req.model,
         "reason_label": REASON_LABEL[req.model],
-        "n_liked_used": n_liked,
-        "recommendations": decorate(recs),
+        "n_liked_used": len(liked),
+        "recommendations": decorate(recs, liked),
     }

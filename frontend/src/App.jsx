@@ -185,6 +185,7 @@ function Recommend() {
             <p className="muted">
               Based on {recs.n_liked_used} movie(s) rated 4 or higher.
               {recs.n_liked_used === 0 && " With no liked movies the list falls back to the most popular titles."}
+              {" "}The models use ratings only; shared tags explain a match but did not change its score.
             </p>
             <ol className="recs">
               {recs.recommendations.map((r) => (
@@ -196,6 +197,18 @@ function Recommend() {
                     <div className="why">
                       {recs.reason_label}:{" "}
                       {r.reasons.map((x) => `${x.title} (${x.similarity})`).join(", ")}
+                    </div>
+                  )}
+                  {r.shared_tags?.length > 0 && (
+                    <div className="why">
+                      Tags in common with movies you liked:{" "}
+                      {r.shared_tags.map((s) => (
+                        <span key={s.tag} className="shared">
+                          <span className="tag-chip">{s.tag}</span>
+                          {" "}({s.movies.map((m) => m.title).join(", ")}
+                          {s.n_liked_movies > s.movies.length && ` +${s.n_liked_movies - s.movies.length} more`})
+                        </span>
+                      ))}
                     </div>
                   )}
                 </li>
