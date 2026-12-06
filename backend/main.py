@@ -9,7 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
-from recsys.explain import build_tag_index, shared_tags, top_tags
 from recsys.models import MODELS, POSITIVE
 
 SEED = 42
@@ -35,7 +34,6 @@ GENRE_SETS = {
 N_CATALOG = movies.movieId.nunique()
 MOVIE_IDS = set(TITLE)
 
-<<<<<<< HEAD
 MOVIE_TAGS = (
     tags.groupby("movieId")["tag"]
     .agg(lambda s: [x for x in s.value_counts().head(3).index.tolist() if x])
@@ -53,32 +51,6 @@ def decorate(recs: list):
         r["tags"] = MOVIE_TAGS.get(m, [])
         for why in r.get("reasons", []):
             why["title"] = TITLE.get(int(why["movieId"]), f"Movie {why['movieId']}")
-=======
-# {movieId: {tag: number of users who applied it}}, without tags that describe
-# the tagger's own list (such as "in netflix queue")
-TAG_INDEX = build_tag_index(tags)
-
-
-def decorate(recs: list, liked: list):
-    """Attach title, genres and tags to raw recommendations.
-
-    tags:        the movie's most common tags
-    shared_tags: tags the movie shares with the liked movies, and which liked
-                 movies have them. Tags are not used by the models, so these
-                 explain the match but did not change the score.
-    """
-    for r in recs:
-        m = r["movieId"]
-        r["title"] = TITLE.get(m)
-        r["genres"] = GENRES.get(m)
-        r["tags"] = top_tags(m, TAG_INDEX)
-        for why in r["reasons"]:
-            why["title"] = TITLE.get(why["movieId"])
-        r["shared_tags"] = shared_tags(
-            m, liked, TAG_INDEX, TITLE,
-            prefer=[why["movieId"] for why in r["reasons"]],
-        )
->>>>>>> eaad5476b40646029f8660b4dcd1b291e2ab9628
     return recs
 
 
@@ -273,7 +245,6 @@ def recommend(req: RecommendRequest):
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown movie ID(s): {unknown[:10]}")
 
-<<<<<<< HEAD
     recs, fallback_count = build_recommendations(req.model, profile, req.k)
     n_liked = sum(1 for value in profile.values() if value >= POSITIVE)
     return {
@@ -283,12 +254,3 @@ def recommend(req: RecommendRequest):
         "n_content_fallback": int(fallback_count),
         "recommendations": decorate(recs),
     }
-=======
-    liked = [int(m) for m, r in profile.items() if r >= POSITIVE]
-    return {
-        "model": req.model,
-        "reason_label": REASON_LABEL[req.model],
-        "n_liked_used": len(liked),
-        "recommendations": decorate(recs, liked),
-    }
->>>>>>> eaad5476b40646029f8660b4dcd1b291e2ab9628
