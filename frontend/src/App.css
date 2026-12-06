@@ -79,5 +79,7 @@ th { background: var(--accent-soft); }
 .tags { margin-top: 4px; }
 .tags span { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 1px 8px; margin-right: 4px; font-size: 0.75rem; }
 .why { margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
+.shared { margin-right: 10px; }
+.tag-chip { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 1px 8px; font-size: 0.75rem; }
 
 @media (max-width: 600px) { .bars li { grid-template-columns: 90px 1fr 36px; } }
